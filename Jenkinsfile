@@ -1,3 +1,5 @@
+//please use stage view plugin jenkins
+
 // Declarative pipeline Syntax
 
 pipeline {
