@@ -1,0 +1,39 @@
+pipeline
+{
+    agent any
+
+    tools {
+     maven "mymaven"   // Define the tools required for the pipeline
+        // For example, you can specify JDK, Maven, etc.
+    }
+    
+    stages {
+
+       stage('Fetch Code') {
+            steps {
+                // Write the commands to fetch code from version control
+                git branch: 'main', url: 'https://github.com/tuhintms/jenkins-script.git'
+            }
+        }
+        stage('Build') {
+            steps {
+                // Write the build commands here
+                sh 'mvn clean install'  // Example command to build the project using Maven
+            }
+        }
+        
+        stage('Test') {
+            steps {
+                // Write the test commands here
+                sh 'mvn test'  // Example command to run tests using Maven
+            }
+        }
+        
+        stage('package') {
+            steps {
+                // Write the package commands here
+                sh 'mvn package'  // Example command to package the application using Maven
+            }
+        }
+    }
+}
