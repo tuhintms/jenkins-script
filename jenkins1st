@@ -1,3 +1,4 @@
+// stage view plugins in jenkins
 pipeline
 {
     agent any
