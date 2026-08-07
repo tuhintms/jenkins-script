@@ -1,0 +1,141 @@
+// ============================================================
+//  Parameterized Jenkins Pipeline (Automatic Code Writing)
+//  Automates: Fetch -> Build -> Test -> Package -> Deploy
+//  Deploys the application to Kubernetes using deployment.yaml
+// ============================================================
+
+pipeline {
+    agent any
+
+    // -------------------------------------------------------
+    //  PARAMETERS - User can choose values when triggering build
+    // -------------------------------------------------------
+    parameters {
+        choice(name: 'ENVIRONMENT',
+               choices: ['dev', 'staging', 'production'],
+               description: 'Select the deployment environment')
+
+        string(name: 'BRANCH',
+               defaultValue: 'main',
+               description: 'Git branch to build')
+
+        string(name: 'IMAGE_NAME',
+               defaultValue: 'my-app',
+               description: 'Docker image name')
+
+        string(name: 'IMAGE_TAG',
+               defaultValue: 'latest',
+               description: 'Docker image tag')
+
+        booleanParam(name: 'DEPLOY_TO_K8S',
+                     defaultValue: false,
+                     description: 'Deploy to Kubernetes after package')
+    }
+
+    // -------------------------------------------------------
+    //  TOOLS - Configured in Jenkins -> Manage Jenkins -> Tools
+    // -------------------------------------------------------
+    tools {
+        maven 'mymaven'
+        jdk 'myjdk'
+    }
+
+    // -------------------------------------------------------
+    //  ENVIRONMENT - Global environment variables
+    // -------------------------------------------------------
+    environment {
+        REGISTRY = 'docker.io'
+        FULL_IMAGE = "${IMAGE_NAME}:${IMAGE_TAG}"
+        K8S_NAMESPACE = "${ENVIRONMENT}"
+    }
+
+    stages {
+
+        // 1. FETCH CODE
+        stage('Fetch Code') {
+            steps {
+                echo "Fetching code from branch: ${BRANCH}"
+                git branch: "${BRANCH}",
+                    url: 'https://github.com/tuhintms/jenkins-script.git'
+            }
+        }
+
+        // 2. BUILD
+        stage('Build') {
+            steps {
+                echo "Building the project..."
+                sh 'mvn clean install'
+            }
+        }
+
+        // 3. TEST
+        stage('Test') {
+            steps {
+                echo "Running unit tests..."
+                sh 'mvn test'
+            }
+        }
+
+        // 4. PACKAGE
+        stage('Package') {
+            steps {
+                echo "Packaging the application..."
+                sh 'mvn package'
+            }
+        }
+
+        // 5. BUILD DOCKER IMAGE
+        stage('Build Docker Image') {
+            steps {
+                echo "Building Docker image: ${FULL_IMAGE}"
+                sh "docker build -t ${FULL_IMAGE} ."
+            }
+        }
+
+        // 6. PUSH DOCKER IMAGE
+        stage('Push Docker Image') {
+            steps {
+                echo "Pushing image to registry: ${REGISTRY}"
+                sh "docker push ${REGISTRY}/${FULL_IMAGE}"
+            }
+        }
+
+        // 7. DEPLOY TO KUBERNETES (only if requested)
+        stage('Deploy to Kubernetes') {
+            when {
+                expression { return params.DEPLOY_TO_K8S }
+            }
+            steps {
+                script {
+                    echo "Deploying to Kubernetes namespace: ${K8S_NAMESPACE}"
+                    // Create namespace if it doesn't exist
+                    sh "kubectl create namespace ${K8S_NAMESPACE} --dry-run=client -o yaml | kubectl apply -f -"
+                    // Apply the deployment manifest
+                    sh "kubectl apply -f deployment.yaml -n ${K8S_NAMESPACE}"
+                    // Rollout status to confirm availability
+                    sh "kubectl rollout status deployment/my-app-deployment -n ${K8S_NAMESPACE}"
+                }
+            }
+        }
+
+    }
+
+    // -------------------------------------------------------
+    //  POST - Actions after all stages complete
+    // -------------------------------------------------------
+    post {
+        always {
+            echo "Pipeline finished with result: ${currentBuild.result} (or null if success)"
+        }
+        success {
+            echo "✅ Build succeeded! Application is ready."
+        }
+        failure {
+            echo "❌ Build failed. Please check the logs."
+        }
+        cleanup {
+            // Clean up temporary files/artifacts
+            // cleanWs()
+        }
+    }
+}
