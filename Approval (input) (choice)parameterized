@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'mymaven'
+    }
+
+    parameters {
+        choice(name: 'Environment', choices: ['dev', 'prod'], description: 'Select the environment to deploy')
+    }
+
+    stages {
+        stage('Build code on DEV environment') {
+            when {
+                expression { params.Environment == 'dev' }
+            }
+            steps {
+                git branch: 'master', url: 'https://github.com/tuhintms/DevOpsCodeDemo.git'
+                echo 'Building code on DEV environment'
+                sh 'mvn clean install'
+
+                // Input step directly inside steps
+                input(id: 'BuildApprovalDEV', message: 'Do you want to proceed with the deployment?', ok: 'Yes, deploy')
+            }
+        }
+
+        stage('Build code on PROD environment') {
+            when {
+                expression { params.Environment == 'prod' }
+            }
+            steps {
+                git branch: 'master', url: 'https://github.com/tuhintms/DevOpsCodeDemo.git'
+                echo 'Building code on PROD environment'
+                sh 'mvn test'
+
+                // Input step directly inside steps
+                input(id: 'BuildApprovalPROD', message: 'Do you want to proceed with the deployment?', ok: 'Yes, deploy')
+            }
+        }
+    }
+}
