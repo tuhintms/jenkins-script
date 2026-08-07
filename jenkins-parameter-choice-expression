@@ -9,7 +9,8 @@ pipeline {
         choice(name: 'Environment', choices: ['dev' , 'prod'], description: 'Select the environment to deploy')
     }
 
-    stages {
+    stages{
+
         stage('Build code on dev environment') {
             when {
                 expression { params.Environment == 'dev' }
@@ -20,19 +21,20 @@ pipeline {
                 sh 'mvn clean install'
             }
         }
-    }
+    
 
-        stages {
-        stage('Build code on dev environment') {
+        
+        stage('Build code on prod environment') {
             when {
                 expression { params.Environment == 'prod' }
             }
             steps {
                 git branch: 'master', url: 'https://github.com/tuhintms/DevOpsCodeDemo.git'
-                echo 'Building code on dev environment'
+                echo 'Building code on prod environment'
                 sh 'mvn test'
             }
         }
+
     }
 
 }
