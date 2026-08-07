@@ -20,6 +20,7 @@ pipeline {
                 sh 'mvn clean install'
             }
         }
+    }
 
         stages {
         stage('Build code on dev environment') {
@@ -31,4 +32,7 @@ pipeline {
                 echo 'Building code on dev environment'
                 sh 'mvn test'
             }
+        }
+    }
+
 }
