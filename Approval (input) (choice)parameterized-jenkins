@@ -19,7 +19,7 @@ pipeline {
                 echo 'Building code on DEV environment'
                 sh 'mvn clean install'
 
-                // Input step directly inside steps
+                // Input for approval before deployment to DEV
                 input(id: 'BuildApprovalDEV', message: 'Do you want to proceed with the deployment?', ok: 'Yes, deploy')
             }
         }
@@ -33,7 +33,7 @@ pipeline {
                 echo 'Building code on PROD environment'
                 sh 'mvn test'
 
-                // Input step directly inside steps
+                // Input for approval before deployment to PROD
                 input(id: 'BuildApprovalPROD', message: 'Do you want to proceed with the deployment?', ok: 'Yes, deploy')
             }
         }
