@@ -1,0 +1,19 @@
+pipeline{
+    agent any
+
+    parameters {
+        string(name: 'tool', defaultValue: 'docker', description: 'This is a tool')
+        number(name: 'build', defaultValue: 1, description: 'build number')
+        choices (name: 'Environment', choices: ['DEV', 'STAGING', 'PRODUCTION'], description: 'Select Environment')
+    }
+
+    stages {
+        stage('Build') {
+            steps {
+                echo "Building with tool: ${params.tool}"
+                echo "Build number: ${params.build}"
+                echo "Environment: ${params.Environment}"
+            }
+        }
+    }
+}
