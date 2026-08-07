@@ -1,0 +1,34 @@
+pipeline {
+    agent any
+
+    tools {
+        maven 'mymaven'
+    }
+
+    parameters {
+        choice(name: 'Environment', choices: ['dev' , 'prod'], description: 'Select the environment to deploy')
+    }
+
+    stages {
+        stage('Build code on dev environment') {
+            when {
+                expression { params.Environment == 'dev' }
+            }
+            steps {
+                git branch: 'master', url: 'https://github.com/tuhintms/DevOpsCodeDemo.git'
+                echo 'Building code on dev environment'
+                sh 'mvn clean install'
+            }
+        }
+
+        stages {
+        stage('Build code on dev environment') {
+            when {
+                expression { params.Environment == 'prod' }
+            }
+            steps {
+                git branch: 'master', url: 'https://github.com/tuhintms/DevOpsCodeDemo.git'
+                echo 'Building code on dev environment'
+                sh 'mvn test'
+            }
+}
